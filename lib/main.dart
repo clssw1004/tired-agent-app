@@ -20,6 +20,7 @@ import 'package:tired_agent_app/screens/settings/settings_screen.dart';
 import 'package:tired_agent_app/screens/settings/terminal_settings_screen.dart';
 import 'package:tired_agent_app/screens/settings/keyboard_scheme_list_screen.dart';
 import 'package:tired_agent_app/screens/settings/keyboard_scheme_editor_screen.dart';
+import 'package:tired_agent_app/screens/logs/log_screen.dart';
 import 'package:tired_agent_app/services/auth_service.dart';
 import 'package:tired_agent_app/services/session_exit_notifier.dart';
 import 'package:tired_agent_app/services/storage_service.dart';
@@ -132,6 +133,21 @@ class _TiredAgentAppState extends State<TiredAgentApp>
         GoRoute(
           path: '/profile/:profileId/agent/:agentId',
           builder: (_, state) => ServerSessionsScreen(
+            profileId: state.pathParameters['profileId'] ?? '',
+            agentId: state.pathParameters['agentId'] ?? '',
+          ),
+          parentNavigatorKey: _rootNavigatorKey,
+        ),
+        // ── Logs (full-screen) ────────────────────────────────────
+        GoRoute(
+          path: '/profile/:profileId/logs',
+          builder: (_, state) =>
+              LogScreen(profileId: state.pathParameters['profileId'] ?? ''),
+          parentNavigatorKey: _rootNavigatorKey,
+        ),
+        GoRoute(
+          path: '/profile/:profileId/agent/:agentId/logs',
+          builder: (_, state) => LogScreen(
             profileId: state.pathParameters['profileId'] ?? '',
             agentId: state.pathParameters['agentId'] ?? '',
           ),

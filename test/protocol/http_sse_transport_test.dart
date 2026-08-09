@@ -570,4 +570,93 @@ void main() {
       await server.close();
     },
   );
+
+  group('fetchLogs', () {
+    test(
+      'agent logs hit /api/v1/agents/:aid/logs with filters and X-Agent-Id',
+      () async {
+        final server = await _startServer((req) {
+          expect(req.method, 'GET');
+          expect(req.uri.path, '/api/v1/agents/agt1/logs');
+          expect(req.uri.queryParameters['limit'], '200');
+          expect(req.uri.queryParameters['offset'], '200');
+          expect(req.uri.queryParameters['level'], 'warn');
+          expect(req.uri.queryParameters['q'], 'foo');
+          final auth = req.headers['authorization']?.join(' ') ?? '';
+          expect(auth, 'Bearer tok');
+          expect(req.headers['x-agent-id']?.join(' '), 'agt1');
+          req.response
+            ..headers.contentType = ContentType.json
+            ..write(
+              jsonEncode({
+                'entries': [
+                  {'time': 2, 'level': 40, 'msg': 'warned'},
+                ],
+                'nextOffset': 400,
+                'truncated': false,
+              }),
+            )
+            ..close();
+        });
+        final transport = HttpSseTransport();
+        final result = await transport.fetchLogs(
+          _ref(server),
+          agentId: 'agt1',
+          offset: 200,
+          level: 'warn',
+          q: 'foo',
+        );
+        expect(result.entries.single.msg, 'warned');
+        expect(result.entries.single.levelEnum, LogLevel.warn);
+        expect(result.nextOffset, 400);
+        await server.close();
+      },
+    );
+
+    test('manager logs hit /api/v1/manager/logs without X-Agent-Id', () async {
+      final server = await _startServer((req) {
+        expect(req.method, 'GET');
+        expect(req.uri.path, '/api/v1/manager/logs');
+        expect(req.uri.queryParameters, {'limit': '200'});
+        expect(req.headers['x-agent-id'], isNull);
+        final auth = req.headers['authorization']?.join(' ') ?? '';
+        expect(auth, 'Bearer tok');
+        req.response
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'entries': <dynamic>[], 'nextOffset': null}))
+          ..close();
+      });
+      final transport = HttpSseTransport();
+      final result = await transport.fetchLogs(_ref(server));
+      expect(result.entries, isEmpty);
+      expect(result.nextOffset, isNull);
+      await server.close();
+    });
+
+    test('omits optional filters when unset', () async {
+      final server = await _startServer((req) {
+        expect(req.uri.queryParameters, {'limit': '200'});
+        req.response
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'entries': <dynamic>[], 'nextOffset': null}))
+          ..close();
+      });
+      final transport = HttpSseTransport();
+      await transport.fetchLogs(_ref(server), agentId: 'agt1');
+      await server.close();
+    });
+
+    test('since is passed through as a query param', () async {
+      final server = await _startServer((req) {
+        expect(req.uri.queryParameters['since'], '1723000000000');
+        req.response
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'entries': <dynamic>[], 'nextOffset': null}))
+          ..close();
+      });
+      final transport = HttpSseTransport();
+      await transport.fetchLogs(_ref(server), since: 1723000000000);
+      await server.close();
+    });
+  });
 }

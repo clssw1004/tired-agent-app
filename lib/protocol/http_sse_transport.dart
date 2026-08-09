@@ -307,6 +307,38 @@ class HttpSseTransport implements Transport {
   }
 
   @override
+  Future<FetchLogsResult> fetchLogs(
+    ServerRef ref, {
+    String? agentId,
+    int limit = 200,
+    int? offset,
+    String? level,
+    String? q,
+    int? since,
+  }) async {
+    // agentId non-null → agent logs proxied through the manager; otherwise
+    // the manager's own logs. Both are authenticated with the session token.
+    final subpath = (agentId != null && agentId.isNotEmpty)
+        ? 'logs'
+        : 'manager/logs';
+    final query = <String, dynamic>{'limit': limit};
+    if (offset != null) query['offset'] = offset;
+    if (level != null && level.isNotEmpty) query['level'] = level;
+    final trimmedQ = q?.trim();
+    if (trimmedQ != null && trimmedQ.isNotEmpty) query['q'] = trimmedQ;
+    if (since != null) query['since'] = since;
+
+    final data = await _request(
+      'GET',
+      _apiPrefix(ref.baseUrl, agentId: agentId, subpath: subpath),
+      queryParameters: query,
+      token: ref.token,
+      agentId: agentId,
+    );
+    return FetchLogsResult.fromJson(data as Map<String, dynamic>);
+  }
+
+  @override
   Subscription subscribe(
     ServerRef ref,
     String id,

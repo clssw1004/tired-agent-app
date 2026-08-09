@@ -450,5 +450,35 @@
   },
 
   "settingsDefaultManager": "默认管理器",
-  "defaultManagerAuto": "自动（跟随第一个）"
+  "defaultManagerAuto": "自动（跟随第一个）",
+
+  "logsManagerTitle": "Manager 日志",
+  "logsAgentTitle": "Agent 日志",
+  "logsManagerTooltip": "查看 Manager 日志",
+  "logsAgentTooltip": "查看 Agent 日志",
+  "logsFilterAll": "全部级别",
+  "logsFilterTrace": "追踪",
+  "logsFilterDebug": "调试",
+  "logsFilterInfo": "信息",
+  "logsFilterWarn": "警告",
+  "logsFilterError": "错误",
+  "logsFilterFatal": "致命",
+  "logsSearchHint": "搜索消息…",
+  "logsSearchHelper": "按消息内容关键字过滤",
+  "logsClearFilters": "清空过滤",
+  "logsLoading": "正在加载日志…",
+  "logsEmpty": "暂无日志",
+  "logsNotConnected": "未连接",
+  "logsManagerNotFound": "未找到 Manager",
+  "logsAgentNotFound": "未找到 Agent",
+  "logsNoMore": "没有更多了",
+  "logsTruncated": "结果已截断",
+  "logsCount": "共 {count} 条",
+  "@logsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
