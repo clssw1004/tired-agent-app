@@ -166,6 +166,10 @@ class _SessionDetailScreenState extends State<SessionDetailScreen>
     final c = context.appColors;
 
     return Scaffold(
+      // 键盘高度由内层 PtySessionView 显式按 MediaQuery.viewInsets 避让，
+      // 外层不再缩放 body —— 避免双层嵌套 Scaffold 下 resize 传导偶发失效，
+      // 键盘/扩展键盘盖住终端。
+      resizeToAvoidBottomInset: false,
       backgroundColor: c.background,
       appBar: AppBar(
         title: Row(
