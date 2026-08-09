@@ -313,6 +313,158 @@ class ResizeRequest {
   Map<String, dynamic> toJson() => {'cols': cols, 'rows': rows};
 }
 
+// ─── Log types ────────────────────────────────────────────────────────
+
+/// pino log levels. [pino] is the numeric level the server assigns to each
+/// entry; [label] is the uppercase short name.
+enum LogLevel {
+  trace(10, 'TRACE'),
+  debug(20, 'DEBUG'),
+  info(30, 'INFO'),
+  warn(40, 'WARN'),
+  error(50, 'ERROR'),
+  fatal(60, 'FATAL');
+
+  final int pino;
+  final String label;
+  const LogLevel(this.pino, this.label);
+
+  /// Map a numeric pino level (10/20/30/40/50/60) to its enum, or null for
+  /// unknown values.
+  static LogLevel? fromNumeric(int? n) {
+    if (n == null) return null;
+    for (final l in LogLevel.values) {
+      if (l.pino == n) return l;
+    }
+    return null;
+  }
+}
+
+/// One structured log entry from the server's /logs endpoint. Typed fields
+/// cover the common pino metadata; anything else is kept verbatim in
+/// [unknown] so the UI can render arbitrary context fields.
+class LogEntry {
+  final int? time; // epoch ms
+  final int? level; // pino 10-60
+  final String? levelLabel; // "INFO"
+  final String? timeStr; // "2026-08-08 10:00:00.123"
+  final String? msg;
+  final String? svc;
+  final String? sessionId;
+  final String? agentId;
+  final String? cmd;
+  final int? pid;
+  final int? exitCode;
+  final int? durationMs;
+  final String? method;
+  final String? url;
+  final int? status;
+  final String? ip;
+  final Map<String, dynamic> unknown;
+
+  const LogEntry({
+    this.time,
+    this.level,
+    this.levelLabel,
+    this.timeStr,
+    this.msg,
+    this.svc,
+    this.sessionId,
+    this.agentId,
+    this.cmd,
+    this.pid,
+    this.exitCode,
+    this.durationMs,
+    this.method,
+    this.url,
+    this.status,
+    this.ip,
+    this.unknown = const {},
+  });
+
+  factory LogEntry.fromJson(Map<String, dynamic> json) {
+    // Start from a full copy; keys we consume as typed fields are removed so
+    // [unknown] only carries the pino context fields the UI may render as
+    // key=value chips (hostname, requestId, v, …).
+    final unknown = Map<String, dynamic>.of(json);
+    const consumed = [
+      'time',
+      'level',
+      'levelLabel',
+      'timeStr',
+      'svc',
+      'sessionId',
+      'agentId',
+      'cmd',
+      'pid',
+      'exitCode',
+      'durationMs',
+      'method',
+      'url',
+      'status',
+      'ip',
+    ];
+    for (final k in consumed) {
+      unknown.remove(k);
+    }
+    final rawMsg = json['msg'];
+    if (rawMsg is String) unknown.remove('msg');
+
+    return LogEntry(
+      time: (json['time'] as num?)?.toInt(),
+      level: (json['level'] as num?)?.toInt(),
+      levelLabel: json['levelLabel'] as String?,
+      timeStr: json['timeStr'] as String?,
+      msg: rawMsg is String ? rawMsg : null,
+      svc: json['svc'] as String?,
+      sessionId: json['sessionId'] as String?,
+      agentId: json['agentId'] as String?,
+      cmd: json['cmd'] as String?,
+      pid: (json['pid'] as num?)?.toInt(),
+      exitCode: (json['exitCode'] as num?)?.toInt(),
+      durationMs: (json['durationMs'] as num?)?.toInt(),
+      method: json['method'] as String?,
+      url: json['url'] as String?,
+      status: (json['status'] as num?)?.toInt(),
+      ip: json['ip'] as String?,
+      unknown: unknown,
+    );
+  }
+
+  /// The level label shown in the UI: prefer the server-provided one, then
+  /// derive from the numeric level, fall back to INFO.
+  String get effectiveLevelLabel {
+    if (levelLabel != null && levelLabel!.isNotEmpty) return levelLabel!;
+    return LogLevel.fromNumeric(level)?.label ?? 'INFO';
+  }
+
+  LogLevel? get levelEnum => LogLevel.fromNumeric(level);
+
+  int get effectiveTime => time ?? 0;
+}
+
+/// Paginated result of GET /logs — newest first.
+class FetchLogsResult {
+  final List<LogEntry> entries;
+  final int? nextOffset; // null = no more entries
+  final bool truncated;
+
+  const FetchLogsResult({
+    required this.entries,
+    this.nextOffset,
+    this.truncated = false,
+  });
+
+  factory FetchLogsResult.fromJson(Map<String, dynamic> json) =>
+      FetchLogsResult(
+        entries: (json['entries'] as List<dynamic>? ?? const [])
+            .map((e) => LogEntry.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        nextOffset: (json['nextOffset'] as num?)?.toInt(),
+        truncated: json['truncated'] as bool? ?? false,
+      );
+}
+
 // ─── SSE event types ──────────────────────────────────────────────────
 
 sealed class StreamEvent {}

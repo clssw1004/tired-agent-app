@@ -357,6 +357,13 @@ class _ServerSessionsScreenState extends State<ServerSessionsScreen> {
       appBar: AppBar(
         title: ThemedText.title(agentName ?? widget.agentId),
         actions: [
+          IconButton(
+            icon: Icon(Icons.receipt_long, color: c.primary),
+            tooltip: AppStrings.of.logsAgentTooltip,
+            onPressed: () => context.push(
+              '/profile/${widget.profileId}/agent/${widget.agentId}/logs',
+            ),
+          ),
           // Status filter
           PopupMenuButton<_StatusFilter>(
             icon: Icon(Icons.filter_list, color: c.textSecondary),

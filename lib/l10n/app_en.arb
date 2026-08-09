@@ -454,5 +454,35 @@
   },
 
   "settingsDefaultManager": "Default Manager",
-  "defaultManagerAuto": "Auto (first)"
+  "defaultManagerAuto": "Auto (first)",
+
+  "logsManagerTitle": "Manager Logs",
+  "logsAgentTitle": "Agent Logs",
+  "logsManagerTooltip": "View manager logs",
+  "logsAgentTooltip": "View agent logs",
+  "logsFilterAll": "All levels",
+  "logsFilterTrace": "Trace",
+  "logsFilterDebug": "Debug",
+  "logsFilterInfo": "Info",
+  "logsFilterWarn": "Warn",
+  "logsFilterError": "Error",
+  "logsFilterFatal": "Fatal",
+  "logsSearchHint": "Search messages…",
+  "logsSearchHelper": "Filter by message keyword",
+  "logsClearFilters": "Clear filters",
+  "logsLoading": "Loading logs…",
+  "logsEmpty": "No log entries",
+  "logsNotConnected": "Not connected",
+  "logsManagerNotFound": "Manager not found",
+  "logsAgentNotFound": "Agent not found",
+  "logsNoMore": "No more entries",
+  "logsTruncated": "Results truncated",
+  "logsCount": "{count} entries",
+  "@logsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

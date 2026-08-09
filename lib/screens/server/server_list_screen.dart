@@ -106,6 +106,13 @@ class _ServerListScreenState extends State<ServerListScreen> {
         actions: [
           if (current?.status == ConnectionStatus.connected)
             IconButton(
+              icon: Icon(Icons.receipt_long, color: c.primary),
+              tooltip: AppStrings.of.logsManagerTooltip,
+              onPressed: () =>
+                  context.push('/profile/${current!.profile.id}/logs'),
+            ),
+          if (current?.status == ConnectionStatus.connected)
+            IconButton(
               icon: Icon(Icons.add, color: c.primary),
               tooltip: AppStrings.of.agentAddTooltip,
               onPressed: () => _showAddAgent(current!),

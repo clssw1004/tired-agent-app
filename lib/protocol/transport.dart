@@ -145,6 +145,19 @@ abstract class Transport {
     int? tail,
   });
 
+  /// Fetch structured logs (newest first). [agentId] null = manager's own
+  /// logs (`/api/v1/manager/logs`); non-null = that agent's logs proxied
+  /// through the manager (`/api/v1/agents/:aid/logs`).
+  Future<FetchLogsResult> fetchLogs(
+    ServerRef ref, {
+    String? agentId,
+    int limit = 200,
+    int? offset,
+    String? level,
+    String? q,
+    int? since,
+  });
+
   /// Subscribe to real-time output and state changes via SSE.
   Subscription subscribe(
     ServerRef ref,
