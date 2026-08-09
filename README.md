@@ -36,6 +36,13 @@ flutter test         # run tests
 |---|---|
 | ![New session](screenshots/session-create.png) New session | ![Session list](screenshots/session-list.png) Sessions |
 
+### Claude
+
+| | |
+|---|---|
+| ![Claude session](screenshots/claude-session-hello.png) Hello session | ![Claude session](screenshots/claude-session-1.png) Session output |
+| ![Claude resume](screenshots/claude-resume.png) Resume conversation | ![Claude keyboard](screenshots/claude-extension-keyboard.png) Extension keyboard |
+
 ### Settings
 
 | | |

@@ -36,6 +36,13 @@ flutter test         # 运行测试
 |---|---|
 | ![新建会话](screenshots/session-create.png) 新建会话 | ![会话列表](screenshots/session-list.png) 会话列表 |
 
+### Claude
+
+| | |
+|---|---|
+| ![Claude 会话](screenshots/claude-session-hello.png) Hello 会话 | ![Claude 会话](screenshots/claude-session-1.png) 会话输出 |
+| ![Claude 恢复](screenshots/claude-resume.png) 恢复对话 | ![Claude 扩展键盘](screenshots/claude-extension-keyboard.png) 扩展键盘 |
+
 ### 设置
 
 | | |
