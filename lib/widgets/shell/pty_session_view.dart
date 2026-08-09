@@ -536,14 +536,15 @@ class PtySessionViewState extends State<PtySessionView>
 
   @override
   Widget build(BuildContext context) {
-    final c = context.appColors;
     final terminalTheme = context.watch<AppSettingsProvider>().terminalTheme;
-    return Scaffold(
-      // SessionDetailScreen 的外层 Scaffold 已按 viewInsets 收缩 body，
-      // 内层再 shrink 会双重收缩（终端下方多出整块键盘高度）。
-      resizeToAvoidBottomInset: false,
-      backgroundColor: c.background,
-      body: SafeArea(
+    // 内层不再嵌 Scaffold：背景由外层 SessionDetailScreen 提供；这里显式
+    // 按 MediaQuery.viewInsets 让出 IME 键盘高度（整个 Column 含扩展键盘面板
+    // 一起上移），绕开双层嵌套 Scaffold 下 resizeToAvoidBottomInset 传导偶发
+    // 失效——键盘已显示但外层 body 未收缩，导致终端/扩展键盘被键盘盖住。
+    final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: viewInsets),
         child: Column(
           children: [
             // Status banner
