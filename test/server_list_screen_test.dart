@@ -299,7 +299,7 @@ void main() {
     expect(find.text('M2'), findsOneWidget); // 默认 M2
 
     // 切换器手动选 M3。
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.tap(find.byIcon(Icons.arrow_drop_down));
     await tester.pumpAndSettle();
     await tester.tap(find.text('M3').last);
     await tester.pumpAndSettle();
@@ -366,6 +366,67 @@ void main() {
     expect(find.text('M2'), findsOneWidget);
     expect(find.text('agent-b'), findsOneWidget);
     expect(find.text('M1'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('抽屉切换 manager', (tester) async {
+    final fake1 = FakeHttpSseTransport(agents: [_agentA]);
+    final fake2 = FakeHttpSseTransport(agents: [_agentB]);
+    final conn1 = _conn(id: 'm1', name: 'M1', fake: fake1);
+    final conn2 = _conn(id: 'm2', name: 'M2', fake: fake2);
+    final auth = AuthProvider(authService: FakeAuthService([conn1, conn2]));
+    _wireListeners(auth, [conn1, conn2]);
+    final settings = await _loadedSettings({}); // 默认 null → 跟随第一个 M1
+    final pushed = <String>[];
+
+    await tester.pumpWidget(
+      _harness(auth: auth, settings: settings, pushed: pushed),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('M1'), findsOneWidget);
+
+    // 打开抽屉 → 点 M2 行切换。
+    await tester.tap(find.byIcon(Icons.arrow_drop_down));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('M2').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('M2'), findsOneWidget); // AppBar 标题已切换
+    expect(find.text('agent-b'), findsOneWidget);
+    expect(find.text('agent-a'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('抽屉里星标设默认并切换', (tester) async {
+    final fake1 = FakeHttpSseTransport(agents: [_agentA]);
+    final fake2 = FakeHttpSseTransport(agents: [_agentB]);
+    final conn1 = _conn(id: 'm1', name: 'M1', fake: fake1);
+    final conn2 = _conn(id: 'm2', name: 'M2', fake: fake2);
+    final auth = AuthProvider(authService: FakeAuthService([conn1, conn2]));
+    _wireListeners(auth, [conn1, conn2]);
+    final settings = await _loadedSettings({});
+    final pushed = <String>[];
+
+    await tester.pumpWidget(
+      _harness(auth: auth, settings: settings, pushed: pushed),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('M1'), findsOneWidget);
+
+    // 打开抽屉 → 点 M2 行的空心星标。
+    await tester.tap(find.byIcon(Icons.arrow_drop_down));
+    await tester.pumpAndSettle();
+    final m2Tile = find.widgetWithText(ListTile, 'M2');
+    await tester.tap(
+      find.descendant(of: m2Tile, matching: find.byIcon(Icons.star_border)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(settings.defaultManagerId, 'm2'); // 默认已设
+    expect(find.text('M2'), findsOneWidget); // 已切到 M2
+    expect(find.text('agent-b'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });

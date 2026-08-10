@@ -10,6 +10,7 @@ import 'package:tired_agent_app/providers/app_settings_provider.dart';
 import 'package:tired_agent_app/providers/auth_provider.dart';
 import 'package:tired_agent_app/screens/server/add_agent_screen.dart'
     show AddAgentPageArgs;
+import 'package:tired_agent_app/screens/server/manager_switcher_sheet.dart';
 import 'package:tired_agent_app/theme.dart';
 import 'package:tired_agent_app/utils/app_strings.dart';
 import 'package:tired_agent_app/widgets/agent_card/contract.dart';
@@ -33,9 +34,6 @@ class ServerListScreen extends StatefulWidget {
 }
 
 class _ServerListScreenState extends State<ServerListScreen> {
-  static const _kAddManagerMenu = '__add_manager__';
-  static const _kDeleteManagerMenu = '__delete_manager__';
-
   /// 当前选中的 manager（profile.id）。
   String? _selectedId;
 
@@ -149,86 +147,70 @@ class _ServerListScreenState extends State<ServerListScreen> {
     ManagerConnection? current,
   ) {
     final c = context.appColors;
-    return PopupMenuButton<String>(
-      tooltip: AppStrings.of.managersTitle,
-      onSelected: (v) => _onMenuSelected(auth, v),
-      itemBuilder: (_) => [
-        for (final conn in auth.connections)
-          PopupMenuItem<String>(
-            value: conn.profile.id,
-            height: 44,
-            child: Row(
-              children: [
-                if (conn.profile.id == effectiveId)
-                  Icon(Icons.check, size: 18, color: c.primary)
-                else
-                  const SizedBox(width: 18),
-                const SizedBox(width: AppSpacing.two),
-                Expanded(
-                  child: ThemedText.body(
-                    conn.profile.name,
-                    color: c.text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
+    return Tooltip(
+      message: AppStrings.of.managersTitle,
+      child: InkWell(
+        onTap: () => _openSwitcher(auth, effectiveId),
+        borderRadius: BorderRadius.circular(AppSpacing.two),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.two,
+            vertical: AppSpacing.one,
           ),
-        const PopupMenuDivider(),
-        PopupMenuItem<String>(
-          value: _kAddManagerMenu,
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add, size: 18, color: c.primary),
-              const SizedBox(width: AppSpacing.two),
-              ThemedText.body(AppStrings.of.managersAdd, color: c.primary),
+              Flexible(
+                child: ThemedText.title(
+                  current?.profile.name ?? AppStrings.of.managersTitle,
+                  color: c.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(Icons.arrow_drop_down, size: 20, color: c.textSecondary),
             ],
           ),
-        ),
-        if (effectiveId != null)
-          PopupMenuItem<String>(
-            value: _kDeleteManagerMenu,
-            child: Row(
-              children: [
-                Icon(Icons.delete_outline, size: 18, color: c.danger),
-                const SizedBox(width: AppSpacing.two),
-                ThemedText.body(AppStrings.of.managersRemove, color: c.danger),
-              ],
-            ),
-          ),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.one),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: ThemedText.title(
-                current?.profile.name ?? AppStrings.of.managersTitle,
-                color: c.text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Icon(Icons.arrow_drop_down, size: 20, color: c.textSecondary),
-          ],
         ),
       ),
     );
   }
 
-  void _onMenuSelected(AuthProvider auth, String value) {
-    switch (value) {
-      case _kAddManagerMenu:
+  /// 打开切换器抽屉，并按返回结果分发动作。
+  Future<void> _openSwitcher(AuthProvider auth, String? effectiveId) async {
+    final result = await showManagerSwitcherSheet(
+      context,
+      effectiveId: effectiveId,
+    );
+    if (result == null || !mounted) return;
+    await _handleSwitcherResult(auth, result);
+  }
+
+  Future<void> _handleSwitcherResult(
+    AuthProvider auth,
+    ManagerSwitcherResult result,
+  ) async {
+    switch (result.action) {
+      case ManagerSwitcherAction.switchTo:
+        _switchTo(auth, result.managerId!);
+        break;
+      case ManagerSwitcherAction.setDefault:
+        final settings = context.read<AppSettingsProvider>();
+        final id = result.managerId;
+        if (id == null) {
+          await settings.setDefaultManagerId(null); // 清除默认 → 自动回落
+        } else {
+          await settings.setDefaultManagerId(id);
+          _switchTo(auth, id); // 设默认同时切换
+        }
+        break;
+      case ManagerSwitcherAction.addManager:
         _showAddManager(auth);
-        return;
-      case _kDeleteManagerMenu:
+        break;
+      case ManagerSwitcherAction.deleteManager:
         _deleteCurrentManager(auth);
-        return;
-      default:
-        _switchTo(auth, value);
+        break;
     }
   }
 
