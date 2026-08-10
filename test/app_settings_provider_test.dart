@@ -14,6 +14,13 @@ void main() {
     expect(p.defaultManagerId, isNull);
   });
 
+  test('isLoaded 初始 false，load() 后 true', () async {
+    final p = AppSettingsProvider();
+    expect(p.isLoaded, isFalse);
+    await p.load();
+    expect(p.isLoaded, isTrue);
+  });
+
   test('setDefaultManagerId 持久化后新实例可读回', () async {
     final p = AppSettingsProvider();
     await p.load();

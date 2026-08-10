@@ -38,6 +38,13 @@ class _ServerListScreenState extends State<ServerListScreen> {
 
   /// 当前选中的 manager（profile.id）。
   String? _selectedId;
+
+  /// 用户是否已通过切换器显式选择过 manager。
+  ///
+  /// 为 true 时优先保留用户选择，不被「默认管理器」覆盖；为 false 时
+  /// 选中始终跟随 `AppSettingsProvider.defaultManagerId`（null = 第一个）。
+  bool _manual = false;
+
   List<AgentInfo> _agents = [];
   bool _loading = true;
   String? _error;
@@ -48,7 +55,7 @@ class _ServerListScreenState extends State<ServerListScreen> {
     super.initState();
     final auth = context.read<AuthProvider>();
     final settings = context.read<AppSettingsProvider>();
-    _selectedId = _resolveInitial(auth, settings);
+    _selectedId = _resolveSelected(auth, settings);
     final conn = _selectedId != null ? auth.connectionFor(_selectedId!) : null;
     // 同步读缓存，避免首帧闪 loading；首帧后异步刷新。
     _agents = List.from(conn?.agents ?? []);
@@ -69,25 +76,30 @@ class _ServerListScreenState extends State<ServerListScreen> {
 
   // ── 选中解析 ─────────────────────────────────────────────────────
 
-  String? _resolveInitial(AuthProvider auth, AppSettingsProvider settings) {
+  /// 返回当前有效选中：
+  ///
+  /// 1. 用户已显式切换过（[_manual]）且选中仍存在 → 保留用户选择。
+  /// 2. 设置未加载完成前不固化到「第一个」——等 `defaultManagerId` 就绪。
+  /// 3. 设置了默认 manager 且仍存在 → 用它。
+  /// 4. 兜底第一个 manager。
+  String? _resolveSelected(AuthProvider auth, AppSettingsProvider settings) {
+    if (_manual) {
+      final id = _selectedId;
+      if (id != null && auth.connectionFor(id) != null) return id;
+    }
+    if (!settings.isLoaded) return null; // 设置未就绪前不固化到第一个
     final pref = settings.defaultManagerId;
     if (pref != null && auth.connectionFor(pref) != null) return pref;
-    return auth.connections.isEmpty ? null : auth.connections.first.profile.id;
-  }
-
-  /// 返回当前有效选中：`_selectedId` 若仍存在则用它，否则回退第一个。
-  String? _resolveSelected(AuthProvider auth) {
-    final id = _selectedId;
-    if (id != null && auth.connectionFor(id) != null) return id;
     return auth.connections.isEmpty ? null : auth.connections.first.profile.id;
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final settings = context.watch<AppSettingsProvider>();
     final c = context.appColors;
-    final effectiveId = _resolveSelected(auth);
-    // manager 被删时同步回退到第一个并刷新。
+    final effectiveId = _resolveSelected(auth, settings);
+    // 选中失效（manager 被删 / 默认变更）时同步回退并刷新。
     if (effectiveId != _selectedId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _selectedId == effectiveId) return;
@@ -225,6 +237,7 @@ class _ServerListScreenState extends State<ServerListScreen> {
     final conn = auth.connectionFor(id);
     setState(() {
       _selectedId = id;
+      _manual = true; // 用户显式选择，后续不被默认 manager 覆盖
       _agents = List.from(conn?.agents ?? []);
       _error = null;
     });
@@ -247,8 +260,11 @@ class _ServerListScreenState extends State<ServerListScreen> {
     if (confirmed == true && mounted) {
       await auth.removeManager(id);
       if (!mounted) return;
-      // 选中在 build 里自动回退到第一个并刷新。
-      setState(() => _selectedId = null);
+      // 选中在 build 里自动回退到默认/第一个并刷新。
+      setState(() {
+        _selectedId = null;
+        _manual = false;
+      });
     }
   }
 
@@ -589,9 +605,12 @@ class _ServerListScreenState extends State<ServerListScreen> {
         formData.token,
         name: formData.name.isNotEmpty ? formData.name : null,
       );
-      // 添加后切到新 manager。
+      // 添加后切到新 manager（视作用户显式选择，不被默认覆盖）。
       if (mounted) {
-        setState(() => _selectedId = added.profile.id);
+        setState(() {
+          _selectedId = added.profile.id;
+          _manual = true;
+        });
         _loadAgents();
       }
       if (mounted) {
