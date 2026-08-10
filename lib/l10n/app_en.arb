@@ -455,6 +455,8 @@
 
   "settingsDefaultManager": "Default Manager",
   "defaultManagerAuto": "Auto (first)",
+  "switcherSetDefault": "Set as default",
+  "switcherClearDefault": "Clear default",
 
   "logsManagerTitle": "Manager Logs",
   "logsAgentTitle": "Agent Logs",

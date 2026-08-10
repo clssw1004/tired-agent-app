@@ -41,6 +41,7 @@ class AppSettingsProvider extends ChangeNotifier {
   TerminalThemePreset _terminalThemePreset;
   bool _sessionExitNotifications = true;
   String? _defaultManagerId; // null = 自动（跟随第一个 manager）
+  bool _loaded = false;
 
   ThemeFlavor get themeFlavor => _themeFlavor;
   ThemeMode get themeMode => _themeMode;
@@ -54,6 +55,9 @@ class AppSettingsProvider extends ChangeNotifier {
 
   /// 默认管理器（首页进入时展示哪个 manager；null = 自动跟随第一个）。
   String? get defaultManagerId => _defaultManagerId;
+
+  /// 是否已完成 [load]（首次从持久化加载）。未加载前各项设置为默认值。
+  bool get isLoaded => _loaded;
 
   // 是否为暗色（供 callers 便捷判断）
   bool get isDark => _themeMode == ThemeMode.dark;
@@ -113,6 +117,7 @@ class AppSettingsProvider extends ChangeNotifier {
     // 默认管理器
     _defaultManagerId = prefs.getString(_kDefaultManagerId);
 
+    _loaded = true;
     notifyListeners();
   }
 

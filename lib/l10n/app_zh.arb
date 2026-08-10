@@ -451,6 +451,8 @@
 
   "settingsDefaultManager": "默认管理器",
   "defaultManagerAuto": "自动（跟随第一个）",
+  "switcherSetDefault": "设为默认",
+  "switcherClearDefault": "取消默认",
 
   "logsManagerTitle": "Manager 日志",
   "logsAgentTitle": "Agent 日志",
