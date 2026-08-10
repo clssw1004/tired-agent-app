@@ -16,7 +16,9 @@ import 'package:tired_agent_app/widgets/forms/label_form_field.dart';
 import 'package:tired_agent_app/widgets/session_card/contract.dart';
 import 'package:tired_agent_app/services/session_api_service.dart';
 
-typedef _StatusFilter = SessionStatus?;
+/// 会话状态筛选。用非 null 哨兵表示「全部」：PopupMenuItem 的 value 为
+/// null 时被 [PopupMenuButton] 当作取消处理，`onSelected` 不会回调。
+enum _SessionFilter { all, running, exited }
 
 class ServerSessionsScreen extends StatefulWidget {
   final String profileId;
@@ -36,7 +38,7 @@ class _ServerSessionsScreenState extends State<ServerSessionsScreen> {
   List<Session> _sessions = [];
   bool _loading = true;
   String? _error;
-  _StatusFilter? _statusFilter;
+  _SessionFilter _statusFilter = _SessionFilter.all;
   int _lastLoaded = 0;
   Timer? _autoRefreshTimer;
   Timer? _tickTimer;
@@ -340,10 +342,13 @@ class _ServerSessionsScreenState extends State<ServerSessionsScreen> {
     return '${s ~/ 86400000}d';
   }
 
-  List<Session> get _visible {
-    if (_statusFilter == null) return _sessions;
-    return _sessions.where((s) => s.status == _statusFilter).toList();
-  }
+  List<Session> get _visible => switch (_statusFilter) {
+    _SessionFilter.all => _sessions,
+    _SessionFilter.running =>
+      _sessions.where((s) => s.status == SessionStatus.running).toList(),
+    _SessionFilter.exited =>
+      _sessions.where((s) => s.status == SessionStatus.exited).toList(),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -365,20 +370,20 @@ class _ServerSessionsScreenState extends State<ServerSessionsScreen> {
             ),
           ),
           // Status filter
-          PopupMenuButton<_StatusFilter>(
+          PopupMenuButton<_SessionFilter>(
             icon: Icon(Icons.filter_list, color: c.textSecondary),
             onSelected: (f) => setState(() => _statusFilter = f),
             itemBuilder: (_) => [
               PopupMenuItem(
-                value: null,
+                value: _SessionFilter.all,
                 child: Text(AppStrings.of.sessionsFilterAll),
               ),
               PopupMenuItem(
-                value: SessionStatus.running,
+                value: _SessionFilter.running,
                 child: Text(AppStrings.of.sessionsFilterRunning),
               ),
               PopupMenuItem(
-                value: SessionStatus.exited,
+                value: _SessionFilter.exited,
                 child: Text(AppStrings.of.sessionsFilterExited),
               ),
             ],
