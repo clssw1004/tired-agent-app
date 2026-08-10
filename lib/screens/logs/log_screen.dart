@@ -37,6 +37,10 @@ class _LogScreenState extends State<LogScreen> {
   static const _pageSize = 200;
   static const _loadMoreThreshold = 400.0; // px remaining before list end
 
+  /// 「全部级别」的哨兵值：PopupMenuItem 的 value 为 null 时被
+  /// [PopupMenuButton] 当作取消处理，`onSelected` 不会回调。
+  static const _kLevelAll = '__all__';
+
   final _searchCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   Timer? _debounce;
@@ -47,7 +51,7 @@ class _LogScreenState extends State<LogScreen> {
   bool _loadingMore = false;
   bool _truncated = false;
   String? _error;
-  String? _level; // null = all levels
+  String _level = _kLevelAll; // __all__ = all levels
   String _query = '';
   int _requestSeq = 0; // guards against stale responses across reloads
 
@@ -91,7 +95,7 @@ class _LogScreenState extends State<LogScreen> {
         : AppStrings.of.logsAgentTitle;
   }
 
-  bool get _hasActiveFilters => _level != null || _query.isNotEmpty;
+  bool get _hasActiveFilters => _level != _kLevelAll || _query.isNotEmpty;
 
   // ── Loading ──────────────────────────────────────────────────────
 
@@ -109,7 +113,7 @@ class _LogScreenState extends State<LogScreen> {
       final result = await api.fetchLogs(
         agentId: widget.agentId,
         limit: _pageSize,
-        level: _level,
+        level: _level == _kLevelAll ? null : _level,
         q: _query.isEmpty ? null : _query,
       );
       if (!mounted || seq != _requestSeq) return;
@@ -143,7 +147,7 @@ class _LogScreenState extends State<LogScreen> {
         agentId: widget.agentId,
         limit: _pageSize,
         offset: nextOffset,
-        level: _level,
+        level: _level == _kLevelAll ? null : _level,
         q: _query.isEmpty ? null : _query,
       );
       if (!mounted || seq != _requestSeq) return;
@@ -169,7 +173,7 @@ class _LogScreenState extends State<LogScreen> {
 
   // ── Filters ──────────────────────────────────────────────────────
 
-  void _onLevelChanged(String? level) {
+  void _onLevelChanged(String level) {
     setState(() => _level = level);
     _load();
   }
@@ -187,7 +191,7 @@ class _LogScreenState extends State<LogScreen> {
     _debounce?.cancel();
     _searchCtrl.clear();
     setState(() {
-      _level = null;
+      _level = _kLevelAll;
       _query = '';
     });
     _load();
@@ -203,7 +207,7 @@ class _LogScreenState extends State<LogScreen> {
       appBar: AppBar(
         title: ThemedText.title(_effectiveTitle),
         actions: [
-          PopupMenuButton<String?>(
+          PopupMenuButton<String>(
             icon: Icon(Icons.filter_alt_outlined, color: c.textSecondary),
             tooltip: AppStrings.of.logsFilterAll,
             onSelected: _onLevelChanged,
@@ -219,9 +223,9 @@ class _LogScreenState extends State<LogScreen> {
     );
   }
 
-  List<PopupMenuEntry<String?>> _levelItems() {
-    final entries = <(String?, String)>[
-      (null, AppStrings.of.logsFilterAll),
+  List<PopupMenuEntry<String>> _levelItems() {
+    final entries = <(String, String)>[
+      (_kLevelAll, AppStrings.of.logsFilterAll),
       (LogLevel.trace.name, AppStrings.of.logsFilterTrace),
       (LogLevel.debug.name, AppStrings.of.logsFilterDebug),
       (LogLevel.info.name, AppStrings.of.logsFilterInfo),
@@ -231,7 +235,7 @@ class _LogScreenState extends State<LogScreen> {
     ];
     return [
       for (final (value, label) in entries)
-        PopupMenuItem<String?>(
+        PopupMenuItem<String>(
           value: value,
           height: 44,
           child: Row(
