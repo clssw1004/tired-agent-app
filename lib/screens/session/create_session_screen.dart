@@ -9,6 +9,7 @@ import 'package:tired_agent_app/providers/auth_provider.dart';
 import 'package:tired_agent_app/providers/pty_keyboard_scheme_provider.dart';
 import 'package:tired_agent_app/theme.dart';
 import 'package:tired_agent_app/utils/form_utils.dart';
+import 'package:tired_agent_app/utils/session_command.dart';
 import 'package:tired_agent_app/utils/session_presets.dart';
 import 'package:tired_agent_app/utils/app_strings.dart';
 import 'package:tired_agent_app/services/session_api_service.dart';
@@ -85,15 +86,18 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
   }
 
   String get _previewCommand {
-    final c = _cmd.trim();
-    if (c.isEmpty) return '';
-    final parts = [c];
-    parts.addAll(_effectiveArgs);
-    final manualArgs = _argsController.text
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((s) => s.isNotEmpty);
-    parts.addAll(manualArgs);
+    final cmd = _cmd.trim();
+    if (cmd.isEmpty) return '';
+    final parts = [cmd];
+    final args = <String>[
+      ..._effectiveArgs,
+      ..._argsController.text
+          .trim()
+          .split(RegExp(r'\s+'))
+          .where((s) => s.isNotEmpty),
+    ];
+    // claude 会话把已填的 label 以 --name 注入，预览与最终提交一致。
+    parts.addAll(injectClaudeName(cmd, args, _labelController.text.trim()));
     return parts.join(' ');
   }
 
@@ -171,20 +175,28 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
           .split(RegExp(r'\s+'))
           .where((s) => s.isNotEmpty)
           .toList();
-      final finalArgs = [..._effectiveArgs, ...manualArgs];
+      final cmd = _cmd.trim();
+      final label = _labelController.text.trim().isNotEmpty
+          ? _labelController.text.trim()
+          : _generateDefaultLabel();
+      // claude 会话把 label 作为 --name 注入启动命令（用户已手动指定 --name 则跳过），
+      // 并同步 extra.claudeName —— 与恢复路径 server_sessions_screen 保持一致。
+      final finalArgs = injectClaudeName(cmd, [
+        ..._effectiveArgs,
+        ...manualArgs,
+      ], label);
 
       final spec = SessionSpec(
-        cmd: _cmd.trim(),
+        cmd: cmd,
         args: finalArgs.isNotEmpty ? finalArgs : null,
         cwd: _cwdController.text.trim().isNotEmpty
             ? _cwdController.text.trim()
             : null,
-        label: _labelController.text.trim().isNotEmpty
-            ? _labelController.text.trim()
-            : _generateDefaultLabel(),
+        label: label,
         cols: 80,
         rows: 24,
         mode: SessionMode.process,
+        extra: isClaudeCommand(cmd) ? {'claudeName': label} : null,
       );
 
       final session = await api.createSession(spec);
