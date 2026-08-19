@@ -410,8 +410,9 @@ class _ServerListScreenState extends State<ServerListScreen> {
     );
     if (formData == null || !mounted) return;
     try {
+      final ref = await conn.freshManagerRef();
       await conn.transport.addAgent(
-        conn.managerRef,
+        ref,
         name: formData.name,
         baseUrl: formData.url,
         token: formData.token,
@@ -448,8 +449,9 @@ class _ServerListScreenState extends State<ServerListScreen> {
     );
     if (formData == null || !mounted) return;
     try {
+      final ref = await conn.freshManagerRef();
       await conn.transport.updateAgent(
-        conn.managerRef,
+        ref,
         agent.id,
         name: formData.name,
         baseUrl: formData.url,
@@ -489,7 +491,8 @@ class _ServerListScreenState extends State<ServerListScreen> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      await conn.transport.deleteAgent(conn.managerRef, agent.id);
+      final ref = await conn.freshManagerRef();
+      await conn.transport.deleteAgent(ref, agent.id);
       await _loadAgents();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

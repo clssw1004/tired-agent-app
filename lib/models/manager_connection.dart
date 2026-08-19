@@ -77,6 +77,17 @@ class ManagerConnection extends ChangeNotifier {
   /// Build a [ServerRef] for the manager-level proxy API.
   ServerRef get managerRef => _managerRefWith(profile.sessionToken ?? '');
 
+  /// Build a [ServerRef] with a guaranteed-fresh session token.
+  ///
+  /// Unlike [managerRef], this silently refreshes the session if it is
+  /// close to expiry — callers that perform mutating operations (add /
+  /// edit / delete agent, create session, etc.) should use this to avoid
+  /// 401 failures when the user spent time in a form.
+  Future<ServerRef> freshManagerRef() async {
+    await freshToken; // ensures session is fresh or throws
+    return managerRef;
+  }
+
   ServerRef _managerRefWith(String token) {
     return ServerRef(
       id: '__manager__',
