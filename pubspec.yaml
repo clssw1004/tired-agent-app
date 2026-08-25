@@ -1,7 +1,7 @@
 name: tired_agent_app
 description: "tiredAgentMobile — Flutter client for tired-agent"
 publish_to: 'none'
-version: 0.2.5+25
+version: 0.2.7-alpha.5+26
 
 environment:
   sdk: ^3.11.4
