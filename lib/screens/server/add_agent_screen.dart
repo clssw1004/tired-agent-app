@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:tired_agent_app/models/manager_connection.dart';
 import 'package:tired_agent_app/theme.dart';
 import 'package:tired_agent_app/utils/app_strings.dart';
 import 'package:tired_agent_app/widgets/common/themed_text.dart';
@@ -26,16 +27,21 @@ class AddAgentPageArgs {
 
 /// Full-screen page for registering a new Agent or editing an existing one.
 ///
-/// Pops [AddAgentFormData] on submit so the caller can dispatch the
-/// appropriate `addAgent` / `updateAgent` call against the manager.
+/// The page performs the API call internally and only pops on success.
+/// On failure, the form stays open with an error SnackBar so the user
+/// can retry without losing entered data.
 class AddAgentScreen extends StatefulWidget {
   final String profileId;
   final AddAgentPageArgs args;
+  final ManagerConnection conn;
+  final VoidCallback? onSuccess;
 
   const AddAgentScreen({
     super.key,
     required this.profileId,
+    required this.conn,
     this.args = const AddAgentPageArgs(),
+    this.onSuccess,
   });
 
   @override
@@ -56,8 +62,6 @@ class _AddAgentScreenState extends State<AddAgentScreen> {
   Future<void> _submit() async {
     final data = _formKey.currentState?.data;
     if (data == null) return;
-    // Edit mode allows the token field to stay empty (caller treats empty
-    // token as "keep existing"); add mode requires it.
     if (data.url.isEmpty || data.name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -75,7 +79,38 @@ class _AddAgentScreenState extends State<AddAgentScreen> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pop(data);
+    final conn = widget.conn;
+    try {
+      final ref = await conn.freshManagerRef();
+      if (_isEdit) {
+        await conn.transport.updateAgent(
+          ref,
+          widget.args.agentId!,
+          name: data.name,
+          baseUrl: data.url,
+          token: data.token.isEmpty ? null : data.token,
+        );
+      } else {
+        await conn.transport.addAgent(
+          ref,
+          name: data.name,
+          baseUrl: data.url,
+          token: data.token,
+        );
+      }
+      if (!mounted) return;
+      widget.onSuccess?.call();
+      Navigator.of(context).pop(data);
+    } catch (e) {
+      if (!mounted) return;
+      final c = context.appColors;
+      final msg = _isEdit
+          ? AppStrings.of.agentUpdateFailed(e.toString())
+          : AppStrings.of.agentAddFailed(e.toString());
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: c.danger));
+    }
   }
 
   void _cancel() {

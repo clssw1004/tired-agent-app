@@ -406,77 +406,43 @@ class _ServerListScreenState extends State<ServerListScreen> {
   Future<void> _showAddAgent(ManagerConnection conn) async {
     final formData = await context.push<AddAgentFormData>(
       '/profile/${conn.profile.id}/add-agent',
-      extra: const AddAgentPageArgs(),
+      extra: {
+        'conn': conn,
+        'onSuccess': () {
+          if (mounted) _loadAgents();
+        },
+      },
     );
-    if (formData == null || !mounted) return;
-    try {
-      final ref = await conn.freshManagerRef();
-      await conn.transport.addAgent(
-        ref,
-        name: formData.name,
-        baseUrl: formData.url,
-        token: formData.token,
+    if (formData != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: ThemedText.small(AppStrings.of.agentAdded(formData.name)),
+        ),
       );
-      await _loadAgents();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: ThemedText.small(AppStrings.of.agentAdded(formData.name)),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        final c = context.appColors;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.of.agentAddFailed(e.toString())),
-            backgroundColor: c.danger,
-          ),
-        );
-      }
     }
   }
 
   Future<void> _showEditAgent(ManagerConnection conn, AgentInfo agent) async {
     final formData = await context.push<AddAgentFormData>(
       '/profile/${conn.profile.id}/add-agent',
-      extra: AddAgentPageArgs(
-        agentId: agent.id,
-        initialName: agent.name,
-        initialUrl: agent.baseUrl,
-      ),
+      extra: {
+        'conn': conn,
+        'args': AddAgentPageArgs(
+          agentId: agent.id,
+          initialName: agent.name,
+          initialUrl: agent.baseUrl,
+        ),
+        'onSuccess': () {
+          if (mounted) _loadAgents();
+        },
+      },
     );
-    if (formData == null || !mounted) return;
-    try {
-      final ref = await conn.freshManagerRef();
-      await conn.transport.updateAgent(
-        ref,
-        agent.id,
-        name: formData.name,
-        baseUrl: formData.url,
-        token: formData.token.isEmpty ? null : formData.token,
+    if (formData != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: ThemedText.small(AppStrings.of.agentUpdated(formData.name)),
+        ),
       );
-      await _loadAgents();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: ThemedText.small(
-              AppStrings.of.agentUpdated(formData.name),
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        final c = context.appColors;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.of.agentUpdateFailed(e.toString())),
-            backgroundColor: c.danger,
-          ),
-        );
-      }
     }
   }
 

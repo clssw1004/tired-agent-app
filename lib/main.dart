@@ -127,12 +127,17 @@ class _TiredAgentAppState extends State<TiredAgentApp>
         // ── Add / Edit Agent (full-screen form) ───────────────────
         GoRoute(
           path: '/profile/:profileId/add-agent',
-          builder: (_, state) => AddAgentScreen(
-            profileId: state.pathParameters['profileId'] ?? '',
-            args: state.extra is AddAgentPageArgs
-                ? state.extra as AddAgentPageArgs
-                : const AddAgentPageArgs(),
-          ),
+          builder: (_, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            return AddAgentScreen(
+              profileId: state.pathParameters['profileId'] ?? '',
+              conn: extra?['conn'] as ManagerConnection,
+              args:
+                  extra?['args'] as AddAgentPageArgs? ??
+                  const AddAgentPageArgs(),
+              onSuccess: extra?['onSuccess'] as VoidCallback?,
+            );
+          },
           parentNavigatorKey: _rootNavigatorKey,
         ),
         // ── Agent sessions (full-screen, no tabs) ────────────────
