@@ -60,6 +60,8 @@ jobs:
             artifact-name: tired-agent-app-${{ github.ref_name }}-android-arm64
             ext: .apk
     runs-on: ${{ matrix.os }}
+    # Alpha 标签只构建 Android（快速验证），正式版三平台全构建
+    if: ${{ !contains(github.ref_name, 'alpha') || matrix.platform == 'android' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -76,6 +78,16 @@ jobs:
         with:
           flutter-version: "3.41.6"
           channel: "stable"
+          cache: true
+
+      - name: Cache pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.os == 'Windows' && 'C:\Users\runneradmin\AppData\Local\Pub\Cache' || '~/.pub-cache' }}
+          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
 
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
@@ -123,6 +135,8 @@ jobs:
           compression-level: 0
   release:
     needs: [extract_release_notes, build]
+    # Alpha 标签不创建 Release（仅供本地测试）
+    if: ${{ !contains(github.ref_name, 'alpha') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
