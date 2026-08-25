@@ -272,10 +272,12 @@ Future<void> _refresh() async {
 
 ## Release
 
-1. 更新版本号（`pubspec.yaml` → `version`）
+1. **更新版本号**（`pubspec.yaml` → `version`），格式 `x.y.z+build`，build 数自增；tag 版本号必须与此一致
 2. 打 tag `v<version>`（与 GitHub Actions `.github/workflows/flutter_build.yml` 的 `tags: ["v*"]` 匹配）
 3. push tag → CI 自动构建 windows / linux / android + 创建 GitHub Release
 4. 本地手动构建：`flutter build apk --release`（Android）/ `flutter build ios --release`（iOS，需 macOS）
+
+> ⚠️ **发版前务必先改 `pubspec.yaml` 的 version，再打 tag。两者版本号必须一致。**
 
 Android 版本号在 `android/app/build.gradle.kts` 的 `versionCode` / `versionName`，iOS 在 `ios/Runner/Info.plist`，版本号**独立管理**。
 
