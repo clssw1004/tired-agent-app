@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import 'package:tired_agent_app/models/manager_connection.dart';
+import 'package:tired_agent_app/providers/auth_provider.dart';
 import 'package:tired_agent_app/theme.dart';
 import 'package:tired_agent_app/utils/app_strings.dart';
 import 'package:tired_agent_app/widgets/common/themed_text.dart';
@@ -15,7 +18,11 @@ class AddManagerScreen extends StatefulWidget {
   /// stable across reopens.
   final String initialName;
 
-  const AddManagerScreen({super.key, this.initialName = ''});
+  /// Called after the manager connection is established successfully.
+  /// The parent can then switch to the new manager.
+  final void Function(ManagerConnection conn)? onConnected;
+
+  const AddManagerScreen({super.key, this.initialName = '', this.onConnected});
 
   @override
   State<AddManagerScreen> createState() => _AddManagerScreenState();
@@ -36,7 +43,23 @@ class _AddManagerScreenState extends State<AddManagerScreen> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pop(data);
+    final auth = context.read<AuthProvider>();
+    try {
+      final conn = await auth.login(
+        data.url,
+        data.token,
+        name: data.name.isNotEmpty ? data.name : null,
+      );
+      if (!mounted) return;
+      widget.onConnected?.call(conn);
+      Navigator.of(context).pop(data);
+    } catch (e) {
+      if (!mounted) return;
+      final c = context.appColors;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString()), backgroundColor: c.danger),
+      );
+    }
   }
 
   void _cancel() {

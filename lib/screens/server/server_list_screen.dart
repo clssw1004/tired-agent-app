@@ -580,36 +580,23 @@ class _ServerListScreenState extends State<ServerListScreen> {
     );
     final formData = await context.push<AddManagerFormData>(
       '/add-manager',
-      extra: initialName,
+      extra: {
+        'initialName': initialName,
+        'onConnected': (ManagerConnection conn) {
+          if (mounted) {
+            setState(() {
+              _selectedId = conn.profile.id;
+              _manual = true;
+            });
+            _loadAgents();
+          }
+        },
+      },
     );
-    if (formData == null || !mounted) return;
-    if (formData.url.isEmpty || formData.token.isEmpty) return;
-    try {
-      final added = await auth.login(
-        formData.url,
-        formData.token,
-        name: formData.name.isNotEmpty ? formData.name : null,
+    if (formData != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: ThemedText.small(AppStrings.of.managersAdded)),
       );
-      // 添加后切到新 manager（视作用户显式选择，不被默认覆盖）。
-      if (mounted) {
-        setState(() {
-          _selectedId = added.profile.id;
-          _manual = true;
-        });
-        _loadAgents();
-      }
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: ThemedText.small(AppStrings.of.managersAdded)),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        final c = context.appColors;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: c.danger),
-        );
-      }
     }
   }
 

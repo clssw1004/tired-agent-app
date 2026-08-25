@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:tired_agent_app/models/manager_connection.dart';
 import 'package:tired_agent_app/providers/app_settings_provider.dart';
 import 'package:tired_agent_app/providers/auth_provider.dart';
 import 'package:tired_agent_app/providers/pinned_session_provider.dart';
@@ -112,9 +113,14 @@ class _TiredAgentAppState extends State<TiredAgentApp>
         // ── Add Manager (full-screen form) ────────────────────────
         GoRoute(
           path: '/add-manager',
-          builder: (_, state) => AddManagerScreen(
-            initialName: state.extra is String ? state.extra as String : '',
-          ),
+          builder: (_, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            return AddManagerScreen(
+              initialName: extra?['initialName'] as String? ?? '',
+              onConnected:
+                  extra?['onConnected'] as void Function(ManagerConnection)?,
+            );
+          },
           parentNavigatorKey: _rootNavigatorKey,
         ),
 
