@@ -137,7 +137,7 @@ class AuthService {
 
     if (existing != null) {
       await existing.disconnect();
-      await existing.connect(apiToken: apiToken);
+      await existing.connect(apiToken: apiToken, suppressNotify: true);
       await persistRefreshToken(existing);
       // Update name if caller provided one.
       if (name != null) existing.profile.name = name;
@@ -152,7 +152,7 @@ class AuthService {
       baseUrl: normalized,
     );
     final conn = ManagerConnection(profile: profile);
-    await conn.connect(apiToken: apiToken);
+    await conn.connect(apiToken: apiToken, suppressNotify: true);
     _connections[profile.id] = conn;
 
     await persistRefreshToken(conn);

@@ -46,6 +46,11 @@ class ManagerConnection extends ChangeNotifier {
   /// future so a second caller waits instead of racing.
   Future<void>? _connectFuture;
 
+  /// When true, [_doConnect] skips all [notifyListeners] calls.
+  /// Used during initial login to prevent GoRouter from rebuilding the
+  /// route tree (which would destroy form controllers mid-submit).
+  bool _suppressNotify = false;
+
   /// Lazily-created transport.  The first call to [transportFor] or
   /// [connect] triggers the actual HTTP client construction.
   HttpSseTransport? _transport;
@@ -114,7 +119,7 @@ class ManagerConnection extends ChangeNotifier {
   /// progress, subsequent calls wait for it to complete rather than
   /// starting a duplicate (which could race on the single-use refresh
   /// token).
-  Future<void> connect({String? apiToken}) async {
+  Future<void> connect({String? apiToken, bool suppressNotify = false}) async {
     // Prevent concurrent connections — the single-use sliding refresh
     // token would fail if two refreshSession calls race.
     if (_connectFuture != null) {
@@ -123,18 +128,20 @@ class ManagerConnection extends ChangeNotifier {
       return;
     }
 
+    _suppressNotify = suppressNotify;
     _connectFuture = _doConnect(apiToken: apiToken);
     try {
       await _connectFuture!;
     } finally {
       _connectFuture = null;
+      _suppressNotify = false;
     }
   }
 
   Future<void> _doConnect({String? apiToken}) async {
     status = ConnectionStatus.connecting;
     error = null;
-    notifyListeners();
+    _notify();
     debugPrint(
       '[ManagerConnection] connect(${profile.name}) apiToken=${apiToken != null}',
     );
@@ -198,7 +205,13 @@ class ManagerConnection extends ChangeNotifier {
         status = ConnectionStatus.idle;
       }
     }
-    notifyListeners();
+    _notify();
+  }
+
+  /// Conditionally notify listeners — suppressed during initial login to
+  /// avoid GoRouter route-tree rebuilds that destroy form controllers.
+  void _notify() {
+    if (!_suppressNotify) notifyListeners();
   }
 
   /// Disconnect: clear session data while keeping the profile and transport.
